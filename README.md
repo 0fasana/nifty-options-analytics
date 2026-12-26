@@ -1,4 +1,4 @@
-# Option Pricing & Greeks Analysis Suite (`NIFTY_BSM_Option_Greeks_Analysis.ipynb`)
+# Option Pricing & Greeks Analysis Suite
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/0fasana/bsm/blob/main/NIFTY_BSM_Option_Greeks_Analysis.ipynb)
 
