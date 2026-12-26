@@ -1,79 +1,74 @@
-# NIFTY 50 Option Pricing & Greeks Analysis
+# Option Pricing & Greeks Analysis Suite (`NIFTY_BSM_Option_Greeks_Analysis.ipynb`)
 
-A Python-based derivatives analysis project using the **Black-Scholes-Merton (BSM) model** to calculate theoretical option prices and measure options risk through the Greeks.
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/0fasana/bsm/blob/main/NIFTY_BSM_Option_Greeks_Analysis.ipynb)
 
-The project combines a simulated RELIANCE option chain with an NSE NIFTY 50 option chain snapshot to explore how option prices respond to changes in underlying price, volatility and time to expiry.
+A Python/Colab quantitative derivatives notebook implementing an analytical **Black-Scholes-Merton (BSM)** pricing engine, a **Newton-Raphson Implied Volatility (IV)** solver, synthetic option-chain verification, and **NSE NIFTY 50** option-chain Greeks analysis.
 
-## What the Project Covers
+## Overview
 
-**1. RELIANCE – Simulated Option Chain**
+The notebook is structured into three core components:
 
-- Fetches the underlying spot price using Yahoo Finance.
-- Generates 11 simulated call options around the at-the-money strike.
-- Uses a 15-day maturity, 18% volatility and 6.5% risk-free rate.
-- Calculates theoretical option prices.
-- Estimates implied volatility using the Newton-Raphson method.
-- Analyses Delta, Gamma and Vega across strike prices.
+1. **Core Quantitative Engine (`BlackScholesModel` & `implied_volatility`)**: Analytical European call/put pricing and first/second-order sensitivities (**Delta**, **Gamma**, **Vega**, **Theta**), paired with an iterative IV solver.
+2. **Part 1 — Simulated Option Chain & Verification**: Pulls the latest `RELIANCE.NS` spot price via `yfinance`, builds a synthetic call ladder around the ATM strike (`±5` steps of `20`), round-trips IV and Greeks, renders a gradient-styled table, and plots **Delta** and **Gamma** vs. strike.
+3. **Part 2 — NIFTY Option Chain Snapshot (`15-Dec-2026`)**: Loads a local `nifty_option_chain.csv` export, resolves `^NSEI` spot price (with offline fallback), cleans NSE-style call/put columns (`LTP`, `VOLUME`, `OI`, `IV` and `.1` counterparts), filters ATM contracts within `±10%` of spot, displays styled call/put tables, and generates a 2×2 Greeks dashboard.
 
-**2. NIFTY 50 – Market Option Chain Analysis**
+## Repository Structure
 
-- Imports an NSE option chain snapshot from the repository.
-- Analyses both call and put contracts.
-- Calculates theoretical prices using the Black-Scholes-Merton model.
-- Uses market implied volatility from the option chain data.
-- Calculates all four Greeks: Delta, Gamma, Vega and Theta.
-- Filters options within ±10% of the NIFTY spot price.
-- Visualises Greek sensitivities across different strike prices.
+```text
+0fasana/bsm/
+├── NIFTY_BSM_Option_Greeks_Analysis.ipynb
+├── nifty_option_chain.csv   # Required for Part 2 (place in working/Colab directory)
+└── README.md
+```
 
-## Key Model Parameters
+## Quick Start
 
-| Parameter | RELIANCE Simulation | NIFTY Analysis |
-|---|---:|---:|
-| Risk-free rate | 6.50% | 6.75% |
-| Volatility | 18% | Market IV |
-| Option types | Calls | Calls & Puts |
-| Maturity | 15 days | Configured expiry |
-| Strike range | 11 strikes | ±10% of spot |
+### Option A: Google Colab (Recommended)
+1. Click the **Open In Colab** badge above.
+2. Run the setup and engine cells.
+3. For **Part 2**, upload `nifty_option_chain.csv` to the Colab workspace root (`/content/nifty_option_chain.csv`) before executing the snapshot cell.
 
-## Tools & Libraries
+### Option B: Local Jupyter Environment
+```bash
+pip install yfinance scipy pandas numpy matplotlib
+jupyter notebook NIFTY_BSM_Option_Greeks_Analysis.ipynb
+```
 
-- Python
-- Google Colab
-- NumPy & Pandas
-- SciPy
-- Matplotlib
-- yfinance
+## Methodology & Conventions
 
-## Visual Analysis
+* **Model**: European Black-Scholes-Merton (no discrete dividend yield parameter in the class constructor).
+* **Numerical Safeguards**: Time to expiry `T` and volatility `sigma` are floored at `1e-5` inside `BlackScholesModel` to prevent division-by-zero errors.
+* **Greek Scaling**:
+  * **Delta**: `N(d1)` for calls, `N(d1) - 1` for puts.
+  * **Gamma**: `n(d1) / (S * sigma * sqrt(T))`.
+  * **Vega**: Standardized per **1% (0.01)** move in IV (`raw_vega / 100.0`).
+  * **Theta**: Standardized as **daily decay** (`/ 365.0`).
+* **IV Solver**: Newton-Raphson starting at `sigma = 0.25` (up to `100` iterations, tolerance `1e-5`, scaling standardized Vega back to raw units).
+* **Reference Parameters in Notebook**:
+  * Part 1 (`RELIANCE.NS`): `T = 15/365`, `r = 6.50%`, synthetic `sigma = 0.18`.
+  * Part 2 (`^NSEI` / `nifty_option_chain.csv`): Expiry `2026-12-15` (with a `10`-day fallback if `days_left <= 0`), `r = 6.75%`, fallback spot `25921.80`.
 
-The notebook includes visualisations covering:
+## Input CSV Expectations (Part 2)
 
-- Delta sensitivity across strike prices.
-- Gamma concentration around the underlying price.
-- Vega exposure to changes in implied volatility.
-- Theta and daily time decay for calls and puts.
+`nifty_option_chain.csv` is parsed with `skiprows=1` (falling back to standard header parsing) and expects:
 
-## Running the Project
+* A strike column matching `strike` / `strike price` (fallback: index `11`).
+* **Calls**: `LTP`, `VOLUME`, `OI`, `IV` (in percentage points, divided by `100`).
+* **Puts**: `LTP.1`, `VOLUME.1`, `OI.1`, `IV.1` (in percentage points, divided by `100`).
+* Inactive rows with `lastPrice <= 0` are filtered out; missing/`-` values coerce to `0.0`.
 
-1. Open the notebook in Google Colab.
-2. Run the setup cells to install the required libraries.
-3. Execute the notebook sequentially.
-4. The NIFTY option chain CSV is hosted separately in this GitHub repository and loaded by the notebook.
+## Outputs
 
-**[Open Notebook in Google Colab](https://colab.research.google.com/github/0fasana/bsm/blob/main/NIFTY_BSM_Option_Greeks_Analysis.ipynb)**
+* **Part 1**: Reference spot printout, styled simulation DataFrame (`IV`, `Delta`, `Gamma`, `Vega`), and side-by-side Delta/Gamma curves.
+* **Part 2**: Spot/maturity status log, ATM `±10%` Call & Put Greeks tables (up to 10 rows each), and a 4-panel chart (`Delta`, `Gamma`, `Vega`, `Theta_Daily` for `NIFTY 50 Expiry Greeks Analysis Suite (Dec 15, 2026)`).
 
-## Limitations
+## Known Limitations & Next Improvements
 
-- The RELIANCE option chain is simulated.
-- The BSM model assumes European-style options.
-- The NIFTY analysis uses a historical option chain snapshot downloaded directly from the NSE India website. It is a point-in-time dataset, not a continuously
-  updated live feed.
-- Dividends, transaction costs and bid-ask spreads are not incorporated.
+* **Duplicate Class Definition**: Part 2 re-declares `BlackScholesModel` so it can run standalone; extracting shared code into a `.py` module would keep the notebook DRY.
+* **Unused IV Solver in Part 2**: `implied_volatility()` is defined in the core engine, while Part 2 relies directly on CSV `market_iv` (defaulting to `0.15` when `0`).
+* **Expired Snapshot Handling**: Running Part 2 after `2026-12-15` triggers the `days_left = 10` fallback rather than computing exact intraday/calendar TTE from a snapshot timestamp.
+* **Reproducibility**: Synthetic `volume` and `openInterest` in Part 1 are unseeded; adding `np.random.default_rng(...)` makes runs deterministic.
 
-This is an educational project and is not intended to generate trading signals.
+## Disclaimer
 
----
-
-
-
-*Derivatives | Quantitative Finance | Risk Analysis | Market Risk*
+This project is for educational, research, and quantitative modeling purposes only and does not constitute financial or trading advice.
