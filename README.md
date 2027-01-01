@@ -42,19 +42,19 @@ The solver found a volatility for 92 of 106 calls and 79 of 116 puts with a pric
 
 ### Volatility smile
 
-![Volatility smile](images/volatility_smile.png)
+![Volatility smile](volatility_smile.png)
 
 ### Implied forward check
 
-![Implied forward check](images/implied_forward.png)
+![Implied forward check](implied_forward.png)
 
 ### Open interest profile
 
-![Open interest profile](images/open_interest.png)
+![Open interest profile](open_interest.png)
 
 ### CRR convergence
 
-![CRR convergence](images/crr_convergence.png)
+![CRR convergence](crr_convergence.png)
 
 ## Inputs
 
@@ -76,9 +76,5 @@ Locally: `pip install yfinance scipy pandas numpy matplotlib`
 - Some prices, mostly away from the money, give no valid implied volatility and are excluded.
 - No dividend yield, and BSM assumes constant volatility.
 - The binomial tree prices European options only.
-
-## Author
-
-Abhishek Upadhyay, B.Com, FRM Part I candidate. [LinkedIn](https://www.linkedin.com/in/abhishek-upadhyay-221660277/)
 
 *For learning purposes only. Not investment advice.*
